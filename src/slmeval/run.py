@@ -24,9 +24,10 @@ def main(argv: list[str] | None = None) -> int:
     tasks = load(args.tasks)
     model = HFModel(args.model)
     out_path = Path(args.out) / f"{model.name}.jsonl"
+    details_path = Path(args.out) / f"{model.name}_details.jsonl"
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    rows = []
+    rows, details = [], []
     for mode in args.mode:
         for task in tasks:
             o = solve(model, task, mode, args.max_attempts)
@@ -35,7 +36,16 @@ def main(argv: list[str] | None = None) -> int:
                          "seconds": round(o.seconds, 2)})
             print(f"{mode:6} {o.task_id:24} {'PASS' if o.hidden_passed else 'fail'} "
                   f"({o.n_attempts} tries, {o.seconds:.1f}s)", flush=True)
+            last = o.attempts[-1]
+            if not o.hidden_passed:
+                why = last.error.splitlines()[-1] if last.error else "visible tests passed, hidden tests failed"
+                print(f"         -> {why}", flush=True)
+            details.append({"model": model.name, "mode": mode, "task_id": o.task_id,
+                            "hidden_passed": o.hidden_passed,
+                            "attempts": [vars(a) for a in o.attempts]})
     out_path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    details_path.write_text("".join(json.dumps(d) + "\n" for d in details))
+    print(f"\nSaved {out_path} and every attempt's code and error in {details_path}")
     print("\n" + to_markdown(summarise(rows)))
 
     if args.baseline:

@@ -23,13 +23,18 @@ class HFModel:
     name: str = field(init=False)
 
     def __post_init__(self) -> None:
-        from transformers import pipeline  # imported here so tests don't need torch
+        import torch  # imported here so tests don't need torch
+        from transformers import pipeline
 
         self.name = self.model_id.split("/")[-1]
-        self._pipe = pipeline("text-generation", model=self.model_id, device_map="auto")
+        # Small models fit in RAM: load fully on one device. device_map="auto" can
+        # offload layers to disk on laptops, which is slow and can make runs differ.
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        self._pipe = pipeline("text-generation", model=self.model_id, device=device)
 
     def generate(self, messages: list[Message]) -> str:
-        out = self._pipe(messages, max_new_tokens=self.max_new_tokens, do_sample=False)
+        out = self._pipe(messages, max_new_tokens=self.max_new_tokens,
+                         do_sample=False, temperature=None, top_p=None, top_k=None)
         return out[0]["generated_text"][-1]["content"]
 
 
