@@ -69,6 +69,74 @@ TASKS = [
   return out;
 }""", visible=["assert chunk([1, 2, 3, 4, 5], 2) == [[1, 2], [3, 4], [5]]"],
         hidden=["assert chunk([], 3) == []", "assert chunk([1, 2], 5) == [[1, 2]]"]),
+    # ---- Day 2: harder tasks. Each hides a JavaScript behaviour that differs from Python. ----
+    dict(id="pad_start", entry_point="padNumber", source="""function padNumber(n, width) {
+  return String(n).padStart(width, "0");
+}""", visible=["assert padNumber(7, 3) == '007'"],
+        hidden=["assert padNumber(-5, 4) == '00-5'", "assert padNumber(1234, 2) == '1234'"]),
+    dict(id="parse_int_prefix", entry_point="toNumber", source="""function toNumber(s) {
+  const n = parseInt(s, 10);
+  return Number.isNaN(n) ? 0 : n;
+}""", visible=["assert toNumber('42') == 42"],
+        hidden=["assert toNumber('42px') == 42", "assert toNumber('px') == 0", "assert toNumber('  -7.9') == -7"]),
+    dict(id="round_half", entry_point="roundHalf", source="""function roundHalf(x) {
+  return Math.round(x);
+}""", visible=["assert roundHalf(1.4) == 1"],
+        hidden=["assert roundHalf(2.5) == 3", "assert roundHalf(-2.5) == -2", "assert roundHalf(0.5) == 1"]),
+    dict(id="default_sort", entry_point="sortDefault", source="""function sortDefault(nums) {
+  return [...nums].sort();
+}""", visible=["assert sortDefault([3, 1, 2]) == [1, 2, 3]"],
+        hidden=["assert sortDefault([10, 9, 1]) == [1, 10, 9]", "assert sortDefault([100, 25, 3]) == [100, 25, 3]"]),
+    dict(id="substring_clamp", entry_point="lastN", source="""function lastN(s, n) {
+  return s.substring(s.length - n);
+}""", visible=["assert lastN('hello', 2) == 'lo'"],
+        hidden=["assert lastN('hi', 5) == 'hi'", "assert lastN('abc', 0) == ''"]),
+    dict(id="js_truthiness", entry_point="firstTruthy", source="""function firstTruthy(arr) {
+  return arr.find(x => x) ?? null;
+}""", visible=["assert firstTruthy([0, '', 3]) == 3"],
+        hidden=["assert firstTruthy([0, [], 5]) == []", "assert firstTruthy([0, '', None]) is None", "assert firstTruthy([False, {}, 1]) == {}"]),
+    dict(id="int32", entry_point="toInt32", source="""function toInt32(x) {
+  return x | 0;
+}""", visible=["assert toInt32(3.9) == 3"],
+        hidden=["assert toInt32(-3.9) == -3", "assert toInt32(2 ** 31) == -2147483648", "assert toInt32(2 ** 32 + 5) == 5"]),
+    dict(id="caesar", entry_point="caesarShift", source="""function caesarShift(s, k) {
+  return s.replace(/[a-z]/g, c =>
+    String.fromCharCode(((c.charCodeAt(0) - 97 + k) % 26 + 26) % 26 + 97));
+}""", visible=["assert caesarShift('abc', 1) == 'bcd'"],
+        hidden=["assert caesarShift('a-z!', -1) == 'z-y!'", "assert caesarShift('Hi', 27) == 'Hj'"]),
+    dict(id="days_between", entry_point="daysBetween", source="""function daysBetween(a, b) {
+  return Math.round((new Date(b) - new Date(a)) / 86400000);
+}""", visible=["assert daysBetween('2026-01-01', '2026-01-11') == 10"],
+        hidden=["assert daysBetween('2024-02-28', '2024-03-01') == 2", "assert daysBetween('2026-03-05', '2026-03-01') == -4"]),
+    dict(id="word_freq", entry_point="wordFreq", source="""function wordFreq(s) {
+  const out = {};
+  for (const w of s.toLowerCase().split(/[^a-z']+/)) {
+    if (w) out[w] = (out[w] || 0) + 1;
+  }
+  return out;
+}""", visible=["assert wordFreq('a b a') == {'a': 2, 'b': 1}"],
+        hidden=["assert wordFreq('') == {}", "assert wordFreq(\"Don't stop, DON'T!\") == {\"don't\": 2, 'stop': 1}"]),
+    dict(id="flatten_deep", entry_point="flattenDeep", source="""function flattenDeep(arr) {
+  return arr.flat(Infinity);
+}""", visible=["assert flattenDeep([1, [2, 3]]) == [1, 2, 3]"],
+        hidden=["assert flattenDeep([[[1]], [2, [3, [4]]]]) == [1, 2, 3, 4]", "assert flattenDeep([]) == []"]),
+    dict(id="unique_by", entry_point="uniqueBy", source="""function uniqueBy(items, key) {
+  const seen = new Set();
+  return items.filter(it => !seen.has(it[key]) && seen.add(it[key]));
+}""", visible=["assert uniqueBy([{'id': 1}, {'id': 1}], 'id') == [{'id': 1}]"],
+        hidden=["assert uniqueBy([{'id': 2, 'v': 'a'}, {'id': 1}, {'id': 2, 'v': 'b'}], 'id') == [{'id': 2, 'v': 'a'}, {'id': 1}]"]),
+    dict(id="capitalize_first", entry_point="capitalizeFirst", source="""function capitalizeFirst(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}""", visible=["assert capitalizeFirst('hello') == 'Hello'"],
+        hidden=["assert capitalizeFirst('hELLO') == 'HELLO'", "assert capitalizeFirst('') == ''"]),
+    dict(id="split_limit", entry_point="firstTwo", source="""function firstTwo(s) {
+  return s.split(",", 2);
+}""", visible=["assert firstTwo('a,b') == ['a', 'b']"],
+        hidden=["assert firstTwo('a,b,c,d') == ['a', 'b']", "assert firstTwo('x') == ['x']"]),
+    dict(id="replace_first", entry_point="replaceFirst", source="""function replaceFirst(s, a, b) {
+  return s.replace(a, b);
+}""", visible=["assert replaceFirst('cat', 'c', 'b') == 'bat'"],
+        hidden=["assert replaceFirst('aaa', 'a', 'b') == 'baa'", "assert replaceFirst('abc', 'x', 'y') == 'abc'"]),
 ]
 
 if __name__ == "__main__":

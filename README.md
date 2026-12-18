@@ -23,7 +23,7 @@ tasks/*.jsonl ──► model (Hugging Face, local) ──► extract code block
                                    results/<model>.jsonl ─► summary table + regression check
 ```
 
-The tasks are chosen to hit real translation traps: JavaScript `%` keeps the sign of the left operand, `Math.trunc` vs floor on negatives, `Set` keeping insertion order, numeric vs string sort, `??=`. `tests/reference_solutions.py` holds a correct answer for every task, and CI checks that each one passes, so a broken test can't silently lower a model's score.
+There are 27 tasks, each chosen to hit a real translation trap: JavaScript `%` keeps the sign of the left operand, `Math.round(2.5)` is 3 but Python's `round(2.5)` is 2, default `sort()` compares numbers as strings, `[]` and `{}` are truthy, `split(",", 2)` drops the rest, `replace` changes only the first match, `x | 0` wraps to 32 bits.
 
 ### Two scores, not one
 
