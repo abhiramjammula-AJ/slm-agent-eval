@@ -1,0 +1,43 @@
+"""Summarise result files and flag regressions against a saved baseline."""
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from pathlib import Path
+
+
+def load(path: str | Path) -> list[dict]:
+    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+
+
+def summarise(rows: list[dict]) -> dict[tuple[str, str], dict]:
+    groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for r in rows:
+        groups[(r["model"], r["mode"])].append(r)
+    out = {}
+    for key, rs in sorted(groups.items()):
+        n = len(rs)
+        out[key] = {
+            "tasks": n,
+            "pass_rate": sum(r["hidden_passed"] for r in rs) / n,
+            "mean_attempts": sum(r["attempts"] for r in rs) / n,
+            "mean_seconds": sum(r["seconds"] for r in rs) / n,
+        }
+    return out
+
+
+def to_markdown(summary: dict[tuple[str, str], dict]) -> str:
+    lines = ["| Model | Mode | Tasks | Hidden-test pass rate | Mean attempts | Mean seconds |",
+             "| --- | --- | --- | --- | --- | --- |"]
+    for (model, mode), s in summary.items():
+        lines.append(f"| {model} | {mode} | {s['tasks']} | {s['pass_rate']:.0%} | "
+                     f"{s['mean_attempts']:.2f} | {s['mean_seconds']:.1f} |")
+    return "\n".join(lines)
+
+
+def regressions(baseline: list[dict], current: list[dict]) -> list[str]:
+    """Tasks that passed in the baseline run but fail now, per model and mode."""
+    before = {(r["model"], r["mode"], r["task_id"]) for r in baseline if r["hidden_passed"]}
+    return sorted(f"{m}/{mode}/{t}" for (m, mode, t) in before
+                  if not any(r["hidden_passed"] for r in current
+                             if (r["model"], r["mode"], r["task_id"]) == (m, mode, t)))

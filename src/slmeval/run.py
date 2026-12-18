@@ -1,0 +1,51 @@
+"""CLI: python -m slmeval.run --model Qwen/Qwen2.5-Coder-0.5B-Instruct --mode direct agent"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .agent import solve
+from .models import HFModel
+from .report import load, regressions, summarise, to_markdown
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("--model", required=True, help="Hugging Face model id")
+    p.add_argument("--mode", nargs="+", default=["direct", "agent"], choices=["direct", "agent"])
+    p.add_argument("--tasks", default="tasks/js_to_python.jsonl")
+    p.add_argument("--max-attempts", type=int, default=3)
+    p.add_argument("--out", default="results")
+    p.add_argument("--baseline", help="earlier results .jsonl to check for regressions")
+    args = p.parse_args(argv)
+
+    tasks = load(args.tasks)
+    model = HFModel(args.model)
+    out_path = Path(args.out) / f"{model.name}.jsonl"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    rows = []
+    for mode in args.mode:
+        for task in tasks:
+            o = solve(model, task, mode, args.max_attempts)
+            rows.append({"model": model.name, "mode": mode, "task_id": o.task_id,
+                         "hidden_passed": o.hidden_passed, "attempts": o.n_attempts,
+                         "seconds": round(o.seconds, 2)})
+            print(f"{mode:6} {o.task_id:24} {'PASS' if o.hidden_passed else 'fail'} "
+                  f"({o.n_attempts} tries, {o.seconds:.1f}s)", flush=True)
+    out_path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    print("\n" + to_markdown(summarise(rows)))
+
+    if args.baseline:
+        regs = regressions(load(args.baseline), rows)
+        print(f"\nRegressions vs {args.baseline}: {len(regs)}")
+        for r in regs:
+            print("  " + r)
+        return 1 if regs else 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
