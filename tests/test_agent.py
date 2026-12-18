@@ -35,3 +35,16 @@ def test_agent_fixes_after_tool_error():
 def test_agent_stops_at_max_attempts():
     o = solve(FakeModel([WRONG]), TASK, "agent", max_attempts=3)
     assert o.n_attempts == 3 and not o.hidden_passed
+
+
+SNAKE = "```python\nimport math\ndef js_mod(a, b):\n    return int(math.fmod(a, b))\n```"
+
+
+def test_renamed_function_is_correct_but_not_kept_name():
+    o = solve(FakeModel([SNAKE]), TASK, "direct")
+    assert o.hidden_passed and not o.kept_name
+
+
+def test_exact_name_is_kept():
+    o = solve(FakeModel([RIGHT]), TASK, "direct")
+    assert o.hidden_passed and o.kept_name
