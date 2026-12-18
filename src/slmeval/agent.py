@@ -1,6 +1,11 @@
 """Two ways to solve a task: one direct attempt (the baseline), or an agent loop.
 
 The agent loop: write code -> call the `run_visible_tests` tool -> read the error -> retry.
+Small models often rename `countVowels` to Python-style `count_vowels`. That is an
+instruction-following failure, not a logic bug, so we score the two separately:
+tests run with an alias from the snake_case name, and `kept_name` records whether the
+model kept the exact name it was asked for.
+
 The agent only ever sees the VISIBLE tests. Scoring uses HIDDEN tests it never saw,
 so the loop can't pass by overfitting to the checks it was shown.
 """
@@ -26,6 +31,23 @@ def extract_code(text: str) -> str:
     return blocks[-1].strip() if blocks else text.strip()
 
 
+def camel_to_snake(name: str) -> str:
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+
+
+def with_name_alias(code: str, entry: str) -> str:
+    """If the model renamed the function to snake_case, make the requested name work too."""
+    snake = camel_to_snake(entry)
+    if snake == entry:
+        return code
+    return (code + f"\n\nif {entry!r} not in globals() and {snake!r} in globals():\n"
+            f"    {entry} = {snake}\n")
+
+
+def kept_name(code: str, entry: str) -> bool:
+    return re.search(rf"\bdef\s+{re.escape(entry)}\s*\(", code) is not None
+
+
 def task_prompt(task: dict) -> str:
     return (
         f"Translate this {task['source_lang']} function to Python. "
@@ -46,6 +68,7 @@ class Outcome:
     task_id: str
     mode: str
     hidden_passed: bool
+    kept_name: bool = False
     attempts: list[Attempt] = field(default_factory=list)
 
     @property
@@ -70,7 +93,7 @@ def solve(model: Model, task: dict, mode: str = "direct", max_attempts: int = 3)
     for _ in range(limit):
         reply, secs = timed(model, messages)
         code = extract_code(reply)
-        visible = run_tests(code, task["visible_tests"])
+        visible = run_tests(with_name_alias(code, task["entry_point"]), task["visible_tests"])
         outcome.attempts.append(Attempt(code, visible.passed, visible.error, secs))
         if visible.passed:
             break
@@ -82,5 +105,7 @@ def solve(model: Model, task: dict, mode: str = "direct", max_attempts: int = 3)
                 "\nFix the function and reply with the full corrected code block."
             )},
         ]
-    outcome.hidden_passed = run_tests(code, task["hidden_tests"]).passed
+    outcome.hidden_passed = run_tests(with_name_alias(code, task["entry_point"]),
+                                      task["hidden_tests"]).passed
+    outcome.kept_name = kept_name(code, task["entry_point"])
     return outcome

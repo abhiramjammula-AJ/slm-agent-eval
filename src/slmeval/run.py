@@ -32,10 +32,12 @@ def main(argv: list[str] | None = None) -> int:
         for task in tasks:
             o = solve(model, task, mode, args.max_attempts)
             rows.append({"model": model.name, "mode": mode, "task_id": o.task_id,
-                         "hidden_passed": o.hidden_passed, "attempts": o.n_attempts,
+                         "hidden_passed": o.hidden_passed, "kept_name": o.kept_name,
+                         "attempts": o.n_attempts,
                          "seconds": round(o.seconds, 2)})
             print(f"{mode:6} {o.task_id:24} {'PASS' if o.hidden_passed else 'fail'} "
-                  f"({o.n_attempts} tries, {o.seconds:.1f}s)", flush=True)
+                  f"({o.n_attempts} tries, {o.seconds:.1f}s)"
+                  f"{'' if o.kept_name else '  [renamed function]'}", flush=True)
             last = o.attempts[-1]
             if not o.hidden_passed:
                 why = last.error.splitlines()[-1] if last.error else "visible tests passed, hidden tests failed"

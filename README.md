@@ -25,6 +25,13 @@ tasks/*.jsonl ──► model (Hugging Face, local) ──► extract code block
 
 The tasks are chosen to hit real translation traps: JavaScript `%` keeps the sign of the left operand, `Math.trunc` vs floor on negatives, `Set` keeping insertion order, numeric vs string sort, `??=`. `tests/reference_solutions.py` holds a correct answer for every task, and CI checks that each one passes, so a broken test can't silently lower a model's score.
 
+### Two scores, not one
+
+The first run showed Qwen2.5-Coder-0.5B renaming almost every function to Python style (`countVowels` became `count_vowels`) even when told to keep the name. Under strict scoring that hid whether the code itself was right. So the harness now reports two things separately:
+
+- **Correct**: the hidden tests pass, with the snake_case name accepted as an alias
+- **Kept function name**: the model followed the instruction to keep the exact name
+
 ## Run it
 
 ```bash
