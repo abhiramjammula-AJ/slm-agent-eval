@@ -33,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
             o = solve(model, task, mode, args.max_attempts)
             rows.append({"model": model.name, "mode": mode, "task_id": o.task_id,
                          "hidden_passed": o.hidden_passed, "kept_name": o.kept_name,
+                         "visible_passed": o.attempts[-1].visible_passed,
                          "attempts": o.n_attempts,
                          "seconds": round(o.seconds, 2)})
             print(f"{mode:6} {o.task_id:24} {'PASS' if o.hidden_passed else 'fail'} "

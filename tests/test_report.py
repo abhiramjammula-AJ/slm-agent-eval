@@ -22,3 +22,10 @@ def test_strict_rate_needs_both():
     s = summarise([row("a", True, kept=False), row("b", True)])
     assert s[("m", "agent")]["pass_rate"] == 1.0
     assert s[("m", "agent")]["strict_pass_rate"] == 0.5
+
+
+def test_visible_rate_shows_gap():
+    r = row("a", False)
+    r["visible_passed"] = True
+    s = summarise([r])[("m", "agent")]
+    assert s["visible_pass_rate"] == 1.0 and s["pass_rate"] == 0.0

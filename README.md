@@ -40,6 +40,7 @@ pytest -q                                            # no model download needed
 PYTHONPATH=src python -m slmeval.run --model Qwen/Qwen2.5-Coder-0.5B-Instruct
 PYTHONPATH=src python -m slmeval.run --model Qwen/Qwen2.5-Coder-0.5B-Instruct \
     --baseline results/old_run.jsonl                 # exits 1 if any task regressed
+python -m slmeval.report results/Qwen2.5-Coder-0.5B-Instruct.jsonl results/SmolLM2-1.7B-Instruct.jsonl   # one combined table
 ```
 
 Model-written code runs in a separate process with a timeout. That stops crashes and infinite loops but is **not** a security sandbox, so only run it on your own machine.
