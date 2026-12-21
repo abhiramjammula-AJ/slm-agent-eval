@@ -40,7 +40,19 @@ pytest -q                                            # no model download needed
 PYTHONPATH=src python -m slmeval.run --model Qwen/Qwen2.5-Coder-0.5B-Instruct
 PYTHONPATH=src python -m slmeval.run --model Qwen/Qwen2.5-Coder-0.5B-Instruct \
     --baseline results/old_run.jsonl                 # exits 1 if any task regressed
+python -m slmeval.report results/Qwen2.5-Coder-0.5B-Instruct.jsonl results/SmolLM2-1.7B-Instruct.jsonl   # one combined table
 ```
+
+### Without PyTorch (Ollama)
+
+If PyTorch won't load (for example, Windows Smart App Control blocks its DLLs), install [Ollama](https://ollama.com) and run quantised builds instead:
+
+```bash
+ollama pull qwen2.5-coder:0.5b
+PYTHONPATH=src python -m slmeval.run --backend ollama --model qwen2.5-coder:0.5b
+```
+
+Ollama models are 4-bit quantised, so compare them with each other, not with full-precision Hugging Face runs.
 
 Model-written code runs in a separate process with a timeout. That stops crashes and infinite loops but is **not** a security sandbox, so only run it on your own machine.
 

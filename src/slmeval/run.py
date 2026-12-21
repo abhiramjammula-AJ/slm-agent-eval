@@ -7,13 +7,15 @@ import sys
 from pathlib import Path
 
 from .agent import solve
-from .models import HFModel
+from .models import HFModel, OllamaModel
 from .report import load, regressions, summarise, to_markdown
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("--model", required=True, help="Hugging Face model id")
+    p.add_argument("--model", required=True,
+                   help="Hugging Face id (e.g. Qwen/Qwen2.5-Coder-0.5B-Instruct) or Ollama tag (e.g. qwen2.5-coder:0.5b)")
+    p.add_argument("--backend", choices=["hf", "ollama"], default="hf")
     p.add_argument("--mode", nargs="+", default=["direct", "agent"], choices=["direct", "agent"])
     p.add_argument("--tasks", default="tasks/js_to_python.jsonl")
     p.add_argument("--max-attempts", type=int, default=3)
@@ -22,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     tasks = load(args.tasks)
-    model = HFModel(args.model)
+    model = OllamaModel(args.model) if args.backend == "ollama" else HFModel(args.model)
     out_path = Path(args.out) / f"{model.name}.jsonl"
     details_path = Path(args.out) / f"{model.name}_details.jsonl"
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -33,6 +35,7 @@ def main(argv: list[str] | None = None) -> int:
             o = solve(model, task, mode, args.max_attempts)
             rows.append({"model": model.name, "mode": mode, "task_id": o.task_id,
                          "hidden_passed": o.hidden_passed, "kept_name": o.kept_name,
+                         "visible_passed": o.attempts[-1].visible_passed,
                          "attempts": o.n_attempts,
                          "seconds": round(o.seconds, 2)})
             print(f"{mode:6} {o.task_id:24} {'PASS' if o.hidden_passed else 'fail'} "
