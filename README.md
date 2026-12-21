@@ -9,8 +9,6 @@ This harness runs small open models (0.5B to 2B parameters, on a laptop) on Java
 
 Every task has **visible tests**, which the agent can use, and **hidden tests**, which only the scorer sees. The score is the hidden-test pass rate, so an agent that overfits to the visible tests gets no credit.
 
-> **Status: work in progress (Dec 2026).** Results below will be filled in from real runs.
-
 ## How it works
 
 ```
@@ -58,9 +56,24 @@ Model-written code runs in a separate process with a timeout. That stops crashes
 
 ## Results
 
-| Model | Mode | Tasks | Hidden-test pass rate | Mean attempts | Mean seconds |
-| --- | --- | --- | --- | --- | --- |
-| _to fill_ | | | | | |
+Run on 21 Dec 2026, on a Windows laptop CPU, through Ollama (4-bit quantised builds), greedy decoding, 27 tasks, up to 3 agent attempts.
+
+| Model | Mode | Looks correct (visible tests) | Correct (hidden tests) | Kept function name | Mean attempts | Mean seconds |
+| --- | --- | --- | --- | --- | --- | --- |
+| qwen2.5-coder 0.5B | direct | 67% | 26% | 74% | 1.00 | 3.2 |
+| qwen2.5-coder 0.5B | agent | 67% | 30% | 78% | 1.67 | 5.2 |
+| qwen2.5-coder 1.5B | direct | 78% | 33% | 48% | 1.00 | 3.9 |
+| qwen2.5-coder 1.5B | agent | 81% | 33% | 48% | 1.41 | 5.4 |
+| SmolLM2 1.7B | direct | 70% | 26% | 70% | 1.00 | 6.4 |
+| SmolLM2 1.7B | agent | 81% | 33% | 70% | 1.48 | 8.6 |
+
+### What this shows
+
+1. **Visible tests overstate correctness by more than 2x.** Every model passed 67-81% of the checks it could see, but only 26-33% of the hidden ones. Most failures are JavaScript behaviours copied into Python calls that look the same and act differently (`split` with a regex string, `int()` vs `Math.floor`, `%` with negatives, `round(2.5)`).
+2. **The agent loop mostly optimises for what it can see.** For SmolLM2 it raised the visible pass rate by 11 points and real correctness by 7 (2 tasks). For Qwen 1.5B it added nothing real. When the visible test passes, the agent stops, sure it is done.
+3. **A bigger model was not more correct.** Qwen 1.5B looked better on visible tests than 0.5B but matched it on hidden tests, and kept the requested function name far less often (48% vs 74-78%).
+
+**Limits:** 27 tasks means one task is 3.7 points, so differences under about 4 tasks are noise. The models are 4-bit quantised, so full-precision results may differ. One run each, greedy decoding.
 
 ## Build plan (Dec 2026)
 
