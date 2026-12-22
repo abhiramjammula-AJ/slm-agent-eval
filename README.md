@@ -81,7 +81,16 @@ Run on 21 Dec 2026, on a Windows laptop CPU, through Ollama (4-bit quantised bui
 
 The hints name the same traps the tasks test, so this is a best case, not a fair measure of general skill: if even this barely helps, prompting is not the fix.
 
-_Results to fill in._
+Run on 22 Dec 2026, same setup as above, Qwen2.5-Coder only.
+
+| Model | Mode | Correct, base prompt | Correct, js-aware prompt | Kept name, base | Kept name, js-aware | Regressions |
+| --- | --- | --- | --- | --- | --- | --- |
+| qwen2.5-coder 0.5B | direct | 26% | 26% | 74% | 70% | reverse_words |
+| qwen2.5-coder 0.5B | agent | 30% | 26% | 78% | 70% | reverse_words, dedupe_keep_order |
+| qwen2.5-coder 1.5B | direct | 33% | 26% | 48% | 44% | days_between, dedupe_keep_order |
+| qwen2.5-coder 1.5B | agent | 33% | 30% | 48% | 44% | days_between |
+
+**Telling the model about the traps did not help, and it broke tasks that used to pass.** Even with the hints naming the exact traps, correctness stayed the same or fell, and 3 previously passing results per model failed (caught by `--baseline`). The models also kept the function name less often, although the new prompt asked for it explicitly. At this size the limit seems to be the model, not the instructions: longer prompts add text the model has to handle without giving it the ability to act on it.
 
 **Limits:** 27 tasks means one task is 3.7 points, so differences under about 4 tasks are noise. The models are 4-bit quantised, so full-precision results may differ. One run each, greedy decoding.
 
