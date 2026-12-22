@@ -22,6 +22,17 @@ SYSTEM = (
     "that defines the requested function. No explanations."
 )
 
+# Day 4 experiment: does telling the model about JavaScript-vs-Python traps help more than retries?
+SYSTEM_JS_AWARE = SYSTEM + (
+    " Keep the exact function name, even if it is camelCase."
+    " The Python must behave exactly like the JavaScript on every input, including edge cases."
+    " Watch for differences: % with negative numbers, Math.floor vs int(), Math.round(2.5) is 3,"
+    " default sort() compares as strings, [] and {} are truthy in JavaScript,"
+    " split(sep, limit) drops the rest, replace() with a string changes only the first match,"
+    " x | 0 wraps to 32 bits, and Python str methods do not accept regexes."
+)
+PROMPTS = {"base": SYSTEM, "js-aware": SYSTEM_JS_AWARE}
+
 CODE_BLOCK = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.DOTALL)
 
 
@@ -80,12 +91,13 @@ class Outcome:
         return sum(a.seconds for a in self.attempts)
 
 
-def solve(model: Model, task: dict, mode: str = "direct", max_attempts: int = 3) -> Outcome:
+def solve(model: Model, task: dict, mode: str = "direct", max_attempts: int = 3,
+          prompt: str = "base") -> Outcome:
     if mode not in {"direct", "agent"}:
         raise ValueError(f"unknown mode {mode!r}")
     limit = 1 if mode == "direct" else max_attempts
     messages: list[Message] = [
-        {"role": "system", "content": SYSTEM},
+        {"role": "system", "content": PROMPTS[prompt]},
         {"role": "user", "content": task_prompt(task)},
     ]
     outcome = Outcome(task["id"], mode, hidden_passed=False)

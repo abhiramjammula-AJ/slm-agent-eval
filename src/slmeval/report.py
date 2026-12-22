@@ -13,7 +13,8 @@ def load(path: str | Path) -> list[dict]:
 def summarise(rows: list[dict]) -> dict[tuple[str, str], dict]:
     groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for r in rows:
-        groups[(r["model"], r["mode"])].append(r)
+        model = r["model"] if r.get("prompt", "base") == "base" else f'{r["model"]} ({r["prompt"]})'
+        groups[(model, r["mode"])].append(r)
     out = {}
     for key, rs in sorted(groups.items()):
         n = len(rs)

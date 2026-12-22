@@ -18,6 +18,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--backend", choices=["hf", "ollama"], default="hf")
     p.add_argument("--mode", nargs="+", default=["direct", "agent"], choices=["direct", "agent"])
     p.add_argument("--tasks", default="tasks/js_to_python.jsonl")
+    p.add_argument("--prompt", choices=["base", "js-aware"], default="base",
+                   help="system prompt variant (results file gets a suffix for non-base prompts)")
     p.add_argument("--max-attempts", type=int, default=3)
     p.add_argument("--out", default="results")
     p.add_argument("--baseline", help="earlier results .jsonl to check for regressions")
@@ -25,15 +27,16 @@ def main(argv: list[str] | None = None) -> int:
 
     tasks = load(args.tasks)
     model = OllamaModel(args.model) if args.backend == "ollama" else HFModel(args.model)
-    out_path = Path(args.out) / f"{model.name}.jsonl"
-    details_path = Path(args.out) / f"{model.name}_details.jsonl"
+    stem = model.name if args.prompt == "base" else f"{model.name}__{args.prompt}"
+    out_path = Path(args.out) / f"{stem}.jsonl"
+    details_path = Path(args.out) / f"{stem}_details.jsonl"
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     rows, details = [], []
     for mode in args.mode:
         for task in tasks:
-            o = solve(model, task, mode, args.max_attempts)
-            rows.append({"model": model.name, "mode": mode, "task_id": o.task_id,
+            o = solve(model, task, mode, args.max_attempts, args.prompt)
+            rows.append({"model": model.name, "prompt": args.prompt, "mode": mode, "task_id": o.task_id,
                          "hidden_passed": o.hidden_passed, "kept_name": o.kept_name,
                          "visible_passed": o.attempts[-1].visible_passed,
                          "attempts": o.n_attempts,

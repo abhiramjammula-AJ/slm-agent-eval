@@ -38,6 +38,8 @@ pytest -q                                            # no model download needed
 PYTHONPATH=src python -m slmeval.run --model Qwen/Qwen2.5-Coder-0.5B-Instruct
 PYTHONPATH=src python -m slmeval.run --model Qwen/Qwen2.5-Coder-0.5B-Instruct \
     --baseline results/old_run.jsonl                 # exits 1 if any task regressed
+PYTHONPATH=src python -m slmeval.run --backend ollama --model qwen2.5-coder:1.5b-instruct --prompt js-aware \
+    --baseline results/ollama-qwen2.5-coder-1.5b-instruct.jsonl   # prompt experiment + regressions
 python -m slmeval.report results/Qwen2.5-Coder-0.5B-Instruct.jsonl results/SmolLM2-1.7B-Instruct.jsonl   # one combined table
 ```
 
@@ -72,6 +74,14 @@ Run on 21 Dec 2026, on a Windows laptop CPU, through Ollama (4-bit quantised bui
 1. **Visible tests overstate correctness by more than 2x.** Every model passed 67-81% of the checks it could see, but only 26-33% of the hidden ones. Most failures are JavaScript behaviours copied into Python calls that look the same and act differently (`split` with a regex string, `int()` vs `Math.floor`, `%` with negatives, `round(2.5)`).
 2. **The agent loop mostly optimises for what it can see.** For SmolLM2 it raised the visible pass rate by 11 points and real correctness by 7 (2 tasks). For Qwen 1.5B it added nothing real. When the visible test passes, the agent stops, sure it is done.
 3. **A bigger model was not more correct.** Qwen 1.5B looked better on visible tests than 0.5B but matched it on hidden tests, and kept the requested function name far less often (48% vs 74-78%).
+
+### Day 4 experiment: tell the model about the traps
+
+`--prompt js-aware` adds a list of JavaScript-vs-Python differences to the system prompt. `--baseline` then lists every task that passed with the base prompt but fails with the new one, because a prompt that helps on average can still break tasks that used to work.
+
+The hints name the same traps the tasks test, so this is a best case, not a fair measure of general skill: if even this barely helps, prompting is not the fix.
+
+_Results to fill in._
 
 **Limits:** 27 tasks means one task is 3.7 points, so differences under about 4 tasks are noise. The models are 4-bit quantised, so full-precision results may differ. One run each, greedy decoding.
 

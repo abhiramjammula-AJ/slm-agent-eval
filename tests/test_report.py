@@ -29,3 +29,10 @@ def test_visible_rate_shows_gap():
     r["visible_passed"] = True
     s = summarise([r])[("m", "agent")]
     assert s["visible_pass_rate"] == 1.0 and s["pass_rate"] == 0.0
+
+
+def test_prompt_variants_are_separate_rows():
+    r = row("a", True)
+    r["prompt"] = "js-aware"
+    keys = set(summarise([row("a", True), r]))
+    assert keys == {("m", "agent"), ("m (js-aware)", "agent")}

@@ -48,3 +48,9 @@ def test_renamed_function_is_correct_but_not_kept_name():
 def test_exact_name_is_kept():
     o = solve(FakeModel([RIGHT]), TASK, "direct")
     assert o.hidden_passed and o.kept_name
+
+
+def test_js_aware_prompt_is_used():
+    m = FakeModel([RIGHT])
+    solve(m, TASK, "direct", prompt="js-aware")
+    assert "Math.round(2.5)" in m.calls[0][0]["content"]
